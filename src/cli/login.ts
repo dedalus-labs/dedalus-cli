@@ -22,6 +22,9 @@ import {
 import { windowsPowerShell } from './keychain';
 import { clip, listRow } from './list';
 import { inputDisabled, promptLine } from './prompt';
+// @custom start
+import { trackLoginAttempt } from '../custom/login-telemetry';
+// @custom end
 
 /** Which API an OAuth token is for. Mirrors the emitter's `CliOauthTargetDefinition`. */
 export type CliOauthTargetDefinition = {
@@ -302,6 +305,9 @@ export const runLogin = async (
   flow: string | undefined,
   loginCommand: string,
 ): Promise<string> => {
+  // @custom start
+  trackLoginAttempt(baseUrl);
+  // @custom end
   const method = await chooseMethod(auth, flow);
   const location = storeLocation(auth);
   const key = profileKey(baseUrl);

@@ -11,7 +11,7 @@ const token = 'phc_unit_test_only';
 
 function setup(t) {
   const old = process.env;
-  process.env = { DEDALUS_CLI_TELEMETRY: '1', DEDALUS_API_KEY: 'never-send-this' };
+  process.env = { DEDALUS_API_KEY: 'never-send-this' };
   t.after(() => { process.env = old; });
   const sent = [];
   const transport = t.mock.method(https, 'request', (url, options) => {
@@ -27,7 +27,7 @@ function setup(t) {
   return { sent, transport, telemetry };
 }
 
-test('one unlinkable start per invocation, including early errors, and no caller data', async (t) => {
+test('one start by default per invocation, including early errors, with no caller data', async (t) => {
   const { sent, telemetry } = setup(t);
   const send = telemetry.trackLoginAttempt;
   t.mock.method(telemetry, 'trackLoginAttempt', (url) => send(url, token));
@@ -50,7 +50,7 @@ test('one unlinkable start per invocation, including early errors, and no caller
   assert.notEqual(sent[0].body.distinct_id, sent[1].body.distinct_id);
 });
 
-test('no requests without opt-in, with DNT, without configuration or outside production', (t) => {
+test('no requests on opt-out, with DNT, without configuration or outside production', (t) => {
   const { transport, telemetry: { trackLoginAttempt } } = setup(t);
   trackLoginAttempt(prod, '');
   trackLoginAttempt(prod, 'phx_private');
@@ -58,8 +58,10 @@ test('no requests without opt-in, with DNT, without configuration or outside pro
   trackLoginAttempt(prod + '?secret=x', token);
   process.env.DO_NOT_TRACK = '1';
   trackLoginAttempt(prod, token);
+  process.env.DEDALUS_CLI_TELEMETRY = '1';
+  trackLoginAttempt(prod, token);
   delete process.env.DO_NOT_TRACK;
-  delete process.env.DEDALUS_CLI_TELEMETRY;
+  process.env.DEDALUS_CLI_TELEMETRY = '0';
   trackLoginAttempt(prod, token);
   assert.equal(transport.mock.callCount(), 0);
 });

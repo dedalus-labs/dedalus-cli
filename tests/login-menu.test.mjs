@@ -17,7 +17,10 @@ test('login help and invalid-flow errors advertise only the two public choices',
   const help = execFileSync(process.execPath, [cli, 'login', '--help'], { encoding: 'utf8' });
   assert.match(help, /Sign-in flows:\s+oauth-browser  Sign in with a browser\s+api-key  Use an API key\s*$/);
   assert.doesNotMatch(help, /x-api-key/);
-  const bad = spawnSync(process.execPath, [cli, 'login', '--flow', 'unknown'], { encoding: 'utf8' });
+  const bad = spawnSync(process.execPath, [cli, 'login', '--flow', 'unknown'], {
+    encoding: 'utf8',
+    env: { ...process.env, DO_NOT_TRACK: '1' },
+  });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /Available: oauth-browser, api-key\./);
   assert.doesNotMatch(bad.stderr, /x-api-key/);

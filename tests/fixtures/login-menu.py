@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as home:
         script = Path(home, opener)
         script.write_text('#!/bin/sh\nexit 0\n')
         script.chmod(0o700)
-    env = {'HOME': home, 'PATH': home + ':' + os.environ['PATH'], 'TERM': 'xterm'}
+    env = {'HOME': home, 'PATH': home + ':' + os.environ['PATH'], 'TERM': 'xterm', 'DO_NOT_TRACK': '1'}
     menu = b'> Sign in with a browser\n  Use an API key\n  arrows to move, enter to choose'
 
     def check(args, keys, expected):

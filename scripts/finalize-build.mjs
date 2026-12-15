@@ -52,6 +52,9 @@ function addJsExtension(match, prefix, specifier, suffix) {
 // @custom start
 // Only a public ingestion token belongs in a distributed binary. Unconfigured builds stay silent.
 const token = process.env.DEDALUS_CLI_POSTHOG_PROJECT_TOKEN;
+if (process.env.GITHUB_ACTIONS === 'true' && token === '') {
+  console.warn('::warning::No public PostHog project token configured. Login analytics are disabled.');
+}
 if (token) {
   if (!/^phc_[a-zA-Z0-9_-]+$/.test(token)) throw new Error('Expected a public PostHog project token.');
   for (const format of ['esm', 'cjs']) {

@@ -32,6 +32,7 @@ const fixture = (t) => {
         env: {
           ...env,
           PATH: directory + ':' + env.PATH,
+          DO_NOT_TRACK: '1',
           CLI_PACKAGE_ROOT: root,
           DEDALUS_CREDENTIALS_FILE: store,
           TEST_REQUESTS: trace,

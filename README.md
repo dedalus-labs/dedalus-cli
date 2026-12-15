@@ -151,15 +151,17 @@ dedalus logout --all
 Browser sessions send API requests directly to `https://dcs.dedaluslabs.ai`. API-key authentication uses the same endpoint by default, or your selected API endpoint. Do not combine browser-token flags or environment variables with API-key credentials.
 
 <!-- @custom start -->
-### Optional login analytics
+### Login analytics
 
-Login analytics are off by default. In builds configured for analytics, setting
-`DEDALUS_CLI_TELEMETRY=1` allows one event to go to PostHog US when you start
-`dedalus login` against production, even if you cancel. Unset it or set
-`DO_NOT_TRACK=1` to disable collection. Each attempt gets a new random ID.
-The event includes the CLI source and environment. It omits account details,
-credentials, command arguments and login results. The service sees your network
-address. Geographic enrichment and person profile creation are disabled for this event.
+In releases configured for analytics, starting `dedalus login` against the production
+API sends a single event to PostHog US by default. This happens before you choose
+a sign-in method, even if you later cancel. To opt out, set
+`DEDALUS_CLI_TELEMETRY=0` or `DO_NOT_TRACK=1` before running the command.
+
+Each attempt gets a new random ID. The event includes the CLI source and environment.
+It omits account details, credentials, command arguments and login results.
+The service sees your network address. Geographic enrichment and person profile
+creation are disabled for this event.
 <!-- @custom end -->
 
 ## File Arguments

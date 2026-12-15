@@ -6,7 +6,7 @@ const projectToken = '__DEDALUS_CLI_PROJECT_TOKEN__';
 // Count explicit command entries, even when the picker is cancelled. Never pass argv,
 // credentials, OAuth state, or a persistent installation ID into the event.
 export function trackLoginAttempt(baseUrl: string, token = projectToken): void {
-  if (process.env.DEDALUS_CLI_TELEMETRY !== '1' || process.env.DO_NOT_TRACK) return;
+  if (process.env.DEDALUS_CLI_TELEMETRY === '0' || process.env.DO_NOT_TRACK) return;
   if (baseUrl !== 'https://dcs.dedaluslabs.ai' && baseUrl !== 'https://dcs.dedaluslabs.ai/') return;
   if (!token.startsWith('phc_')) return;
 

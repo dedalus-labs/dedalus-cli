@@ -153,15 +153,17 @@ Browser sessions send API requests directly to `https://dcs.dedaluslabs.ai`. API
 <!-- @custom start -->
 ### Login analytics
 
-In releases configured for analytics, starting `dedalus login` against the production
-API sends a single event to PostHog US by default. This happens before you choose
-a sign-in method, even if you later cancel. To opt out, set
-`DEDALUS_CLI_TELEMETRY=0` or `DO_NOT_TRACK=1` before running the command.
+In configured releases, `dedalus login` sends a start event to PostHog US before
+you choose a method for the production API. It then reports whether the CLI saved
+credentials, handled a cancellation or failed. A failed attempt reports only the
+stage (selection, OAuth, manual entry, redirect timeout or storage). Saving a
+credential does not verify that the API accepts it. If the process stops abruptly
+or the network drops an event, the outcome may be unknown.
 
-Each attempt gets a new random ID. The event includes the CLI source and environment.
-It omits account details, credentials, command arguments and login results.
-The service sees your network address. Geographic enrichment and person profile
-creation are disabled for this event.
+Set `DEDALUS_CLI_TELEMETRY=0` or `DO_NOT_TRACK=1` to opt out. The two events
+share a new random ID for each attempt. They include the CLI source and environment
+and omit account details, credentials, arguments and error text. The service sees
+your network address. Geographic enrichment and person profile creation are disabled.
 <!-- @custom end -->
 
 ## File Arguments

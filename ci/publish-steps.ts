@@ -15,7 +15,11 @@ export const publishSteps = [
     name: 'Install dependencies',
     run: command({ file: 'pnpm', args: ['install', '--frozen-lockfile', '--ignore-scripts'] }),
   },
-  { name: 'Build CLI', run: command({ file: 'pnpm', args: ['run', 'build'] }) },
+  {
+    name: 'Build CLI',
+    run: command({ file: 'pnpm', args: ['run', 'build'] }),
+    env: { DEDALUS_CLI_POSTHOG_PROJECT_TOKEN: '${{ vars.DEDALUS_CLI_POSTHOG_PROJECT_TOKEN }}' },
+  },
   {
     name: 'Pack Node CLI',
     run: command({ file: 'pnpm', args: ['pack', '--pack-destination', 'release-packages'] }),

@@ -48,3 +48,21 @@ function addJsExtension(match, prefix, specifier, suffix) {
   if (extname(specifier)) return match;
   return `${prefix}${specifier}.js${suffix}`;
 }
+
+// @custom start
+// Only a public ingestion token belongs in a distributed binary. Unconfigured builds stay silent.
+const token = process.env.DEDALUS_CLI_POSTHOG_PROJECT_TOKEN;
+if (process.env.GITHUB_ACTIONS === 'true' && token === '') {
+  console.warn('::warning::No public PostHog project token configured. Login analytics are disabled.');
+}
+if (token) {
+  if (!/^phc_[a-zA-Z0-9_-]+$/.test(token)) throw new Error('Expected a public PostHog project token.');
+  for (const format of ['esm', 'cjs']) {
+    const path = resolve(root, 'dist', format, 'custom/login-telemetry.js');
+    const source = await readFile(path, 'utf8');
+    const marker = '__DEDALUS_CLI_PROJECT_TOKEN__';
+    if (!source.includes(marker)) throw new Error('Missing login telemetry build marker.');
+    await writeFile(path, source.replace(marker, token), 'utf8');
+  }
+}
+// @custom end

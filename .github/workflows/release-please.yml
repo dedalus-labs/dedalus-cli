@@ -66,6 +66,8 @@ jobs:
         shell: bash
       - name: Build CLI
         run: pnpm run build
+        env:
+          DEDALUS_CLI_POSTHOG_PROJECT_TOKEN: ${{ vars.DEDALUS_CLI_POSTHOG_PROJECT_TOKEN }}
         shell: bash
       - name: Pack Node CLI
         run: pnpm pack --pack-destination release-packages

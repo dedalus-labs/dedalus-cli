@@ -22,6 +22,9 @@ import {
 import { windowsPowerShell } from './keychain';
 import { clip, listRow } from './list';
 import { inputDisabled, promptLine } from './prompt';
+// @custom start
+import { type LoginStage, trackLoginAttempt } from '../custom/login-telemetry';
+// @custom end
 
 /** Which API an OAuth token is for. Mirrors the emitter's `CliOauthTargetDefinition`. */
 export type CliOauthTargetDefinition = {
@@ -302,14 +305,28 @@ export const runLogin = async (
   flow: string | undefined,
   loginCommand: string,
 ): Promise<string> => {
-  const method = await chooseMethod(auth, flow);
+  // @custom start
+  const finish = trackLoginAttempt(baseUrl);
+  let stage: LoginStage = 'selection';
   const location = storeLocation(auth);
   const key = profileKey(baseUrl);
-  const captured = await captureCredentials(method, baseUrl, auth.logo);
-  // Where it landed is reported by the write itself rather than predicted, so under `auto` the
-  // line a user reads names the store the credential actually went into. The write merges this
-  // captured result inside its lock, because a browser grant can sit for minutes before it arrives.
-  const backend = writeProfile(location, key, captured);
+  let backend: ReturnType<typeof writeProfile>;
+  try {
+    const method = await chooseMethod(auth, flow);
+    stage = method.kind === 'oauth' ? 'oauth' : 'manual';
+    const captured = await captureCredentials(method, baseUrl, auth.logo);
+    stage = 'save';
+    backend = writeProfile(location, key, captured);
+  } catch (error) {
+    if (error instanceof UsageError && error.message === 'Cancelled.') finish?.('cancelled');
+    else if (
+      stage === 'oauth' && error instanceof Error && error.message === 'Timed out waiting for the browser redirect.'
+    ) finish?.('redirect_timeout');
+    else finish?.(stage);
+    throw error;
+  }
+  finish?.('saved');
+  // @custom end
   const line =
     'Signed in to ' +
     // The base URL can be the document's own `servers[0].url` when no flag and no environment

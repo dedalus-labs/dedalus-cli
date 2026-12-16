@@ -150,6 +150,22 @@ dedalus logout --all
 
 Browser sessions send API requests directly to `https://dcs.dedaluslabs.ai`. API-key authentication uses the same endpoint by default, or your selected API endpoint. Do not combine browser-token flags or environment variables with API-key credentials.
 
+<!-- @custom start -->
+### Login analytics
+
+In configured releases, `dedalus login` sends a start event to PostHog US before
+you choose a method for the production API. It then reports whether the CLI saved
+credentials, handled a cancellation or failed. A failed attempt reports only the
+stage (selection, OAuth, manual entry, redirect timeout or storage). Saving a
+credential does not verify that the API accepts it. If the process stops abruptly
+or the network drops an event, the outcome may be unknown.
+
+Set `DEDALUS_CLI_TELEMETRY=0` or `DO_NOT_TRACK=1` to opt out. The two events
+share a new random ID for each attempt. They include the CLI source and environment
+and omit account details, credentials, arguments and error text. The service sees
+your network address. Geographic enrichment and person profile creation are disabled.
+<!-- @custom end -->
+
 ## File Arguments
 
 Any command flag or credential reads its value from a file when the value begins with `@`, so a body field holding a whole document does not have to survive shell quoting. `@file://` always sends the file as text and `@data://` always sends it base64-encoded; a bare `@` lets the file decide. A flag that uploads a file takes its path with or without the `@`. Escape a literal value that begins with `@` as `\@`. The global options (`--base-url`, `--timeout`, `--format` and the rest) are read exactly as written.

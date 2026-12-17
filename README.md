@@ -327,6 +327,14 @@ Paginated commands fetch subsequent pages for you. Use `--max-items <count>` to 
 Powered by Scalar.
 
 <!-- @custom start -->
+### Browse machines in the terminal
+
+Run `dedalus tui` in an interactive terminal to open the experimental fleet view.
+It uses your CLI credentials and organization. The list refreshes three seconds
+after each completed read. Use ↑ and ↓ to select a machine, Enter to toggle
+details, and **s** to connect over SSH. A successful shell exit returns you to
+the fleet. Press **q** to quit. For scripts, use `dedalus machines list`.
+
 ### Automatic retry identity
 
 Client-generated idempotency keys use the API's 32-character UUIDv7 format.

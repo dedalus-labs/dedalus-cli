@@ -14,6 +14,7 @@ import {
   normalizeFormat,
   usageExitCode,
 } from '../cli/runtime.js';
+import { browseFleet } from './tui.js';
 import { pickSSHMachine } from './ssh-picker.js';
 import { connectMachine, type SSHAPI } from './ssh.js';
 
@@ -109,6 +110,27 @@ export const addMachineAliases = (
       );
     });
   program.addCommand(ssh);
+  const tui = aliasCommand(program, 'tui')
+    .description('Browse machines and connect over SSH in a full-screen terminal (experimental)')
+    .action(async (_flags: unknown, command: Command) => {
+      if (!interactive() || command.optsWithGlobals<GlobalOptions>().noInput) {
+        command.error('tui requires an interactive terminal with input enabled', { exitCode: 2 });
+      }
+      await runAlias(
+        command,
+        clientOptions,
+        async (client) => {
+          const api = makeAPI(client);
+          let selected: string | undefined;
+          while ((selected = await browseFleet(api, selected)) !== undefined) {
+            await connect(api, selected);
+            if (process.exitCode) break;
+          }
+        },
+        options.auth,
+      );
+    });
+  program.addCommand(tui);
   return program;
 };
 
@@ -192,7 +214,10 @@ const aliasCommand = (program: Command, name: string): Command => {
   const command = usageExitCode(new Command(name)).showHelpAfterError();
   // Mirror global flags so both `--api-key … ssh` and `ssh --api-key …` work.
   for (const option of program.options) {
-    if (option.long !== '--version') command.addOption(new Option(option.flags, option.description));
+    if (option.long === '--version') continue;
+    const copy = new Option(option.flags, option.description);
+    copy.negate = option.negate;
+    command.addOption(copy);
   }
   const organization = program.commands
     .find((entry) => entry.name() === 'machines')

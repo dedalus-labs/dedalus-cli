@@ -21,18 +21,29 @@ export const renderFleet = (
     lines.push('No machines. Run dedalus machines create.');
   } else if (details) {
     const m = selected.details;
-    lines.push(clean(selected.name ?? selected.id));
-    if (selected.name) lines.push(clean(selected.id));
-    lines.push(
-      '',
-      `Phase       ${clean(selected.status)}`,
-      `Desired     ${clean(m.desired_state)}`,
-      `CPU         ${clean(m.vcpu)} vCPU`,
-      `Memory      ${clean(m.memory_mib)} MiB`,
-      `Storage     ${clean(m.storage_gib)} GiB`,
-      `Autosleep   ${clean(m.autosleep_seconds)} s`,
-      `Created     ${clean(m.created_at)}`,
-    );
+    if (rows < 14) {
+      lines.pop();
+      lines.push(
+        clean(selected.id),
+        `${clean(selected.status)} → ${clean(m.desired_state)}`,
+        `${clean(m.vcpu)} vCPU   ${clean(m.memory_mib)} MiB   ${clean(m.storage_gib)} GiB`,
+        `Autosleep   ${clean(m.autosleep_seconds)} s`,
+        `Created     ${clean(m.created_at)}`,
+      );
+    } else {
+      lines.push(clean(selected.name || selected.id));
+      if (selected.name) lines.push(clean(selected.id));
+      lines.push(
+        '',
+        `Phase       ${clean(selected.status)}`,
+        `Desired     ${clean(m.desired_state)}`,
+        `CPU         ${clean(m.vcpu)} vCPU`,
+        `Memory      ${clean(m.memory_mib)} MiB`,
+        `Storage     ${clean(m.storage_gib)} GiB`,
+        `Autosleep   ${clean(m.autosleep_seconds)} s`,
+        `Created     ${clean(m.created_at)}`,
+      );
+    }
   } else {
     const count = Math.max(1, rows - 5);
     const start = Math.max(0, cursor - count + 1);
@@ -54,7 +65,14 @@ export const renderFleet = (
       );
     }
   }
-  const footer = details ? 'Esc back   s SSH   q quit' : '↑↓ select   Enter details   s SSH   q quit';
+  const footer =
+    width < 42
+      ? details
+        ? 'Esc back  q quit'
+        : '↑↓  Enter  s SSH  q quit'
+      : details
+        ? 'Esc back   s SSH   q quit'
+        : '↑↓ select   Enter details   s SSH   q quit';
   return [...lines.slice(0, Math.max(0, rows - 2)), '', footer]
     .map((line, index) => {
       const clipped = line.slice(0, width);

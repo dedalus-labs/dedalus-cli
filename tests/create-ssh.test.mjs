@@ -281,3 +281,30 @@ test('invariant_reconnect_hint_preserves_scope_without_disclosing_credentials', 
     if (variable) assert.ok(failed.stderr.includes('Set ' + variable));
   }
 });
+
+test('fleet switches to SSH for the selected machine and restores the terminal', {
+  timeout: 20000,
+  skip: process.platform === 'win32',
+}, async (t) => {
+  const items = [
+    { machine_id: machineID, name: 'alpha', phase: 'running' },
+    { machine_id: sessionMachineID, name: 'beta', phase: 'running', memory_mib: 4096 },
+  ];
+  const f = await fixture(t, { create: { items } });
+  const result = await f.run([], '', { NO_COLOR: '1' }, false, [
+    'python3',
+    'tests/fixtures/fleet.py',
+    process.execPath,
+    join(root, 'dist/esm/bin.js'),
+    'tui',
+    '--base-url',
+    f.baseURL,
+  ]);
+  assert.equal(result.code, 0, result.stderr);
+  assert.ok(existsSync(f.receipt));
+  assert.deepEqual(
+    f.requests.filter((r) => r.path !== '/v1/machines').map((r) => r.path),
+    [`/v1/machines/${sessionMachineID}/ssh`],
+  );
+  assert.ok(f.requests.filter((r) => r.path === '/v1/machines').length >= 2);
+});

@@ -324,3 +324,29 @@ test('invariant_windows_reconnect_hint_labels_the_shell_that_expands_the_credent
   command.setOptionValue('apiKey', '@credential');
   assert.ok(reconnectHint(client, command, 'machine', 'win32').includes("--api-key '@credential'"));
 });
+
+test('tui rejects piped input before opening the terminal', () => {
+  const result = spawnSync(process.execPath, [join(root, 'dist/esm/bin.js'), 'tui'], { encoding: 'utf8' });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /interactive terminal/u);
+  assert.doesNotMatch(result.stderr, /\x1b\[\?1049h/u);
+});
+
+test('fleet bounds the viewport and strips terminal controls from API data', async () => {
+  const { renderFleet } = await load('custom/tui.js');
+  const fleet = Array.from({ length: 15 }, (_, i) => ({
+    id: String(i),
+    name: 'worker-' + i + '\x1b]0;title\x07',
+    status: 'running',
+    details: { memory_mib: 4096, vcpu: 2, created_at: 'a\nb' },
+  }));
+  const plain = (text) => text.replace(/\x1b\[(?:1;36|36|7|0)m/gu, '');
+  const view = plain(renderFleet(fleet, 14, false, 8, 48));
+  assert.match(view, /> worker-14/u);
+  assert.ok(view.split('\n').length <= 8);
+  assert.ok(view.split('\n').every((line) => line.length < 48));
+  const details = plain(renderFleet(fleet, 14, true, 24, 80));
+  assert.doesNotMatch(view + details, /[\x1b\x07]/u);
+  assert.match(details, /4096 MiB/u);
+  assert.match(details, /Created +ab/u);
+});

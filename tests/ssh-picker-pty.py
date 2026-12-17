@@ -11,14 +11,21 @@ import time
 
 SCRIPT = """
 import { pickSSHMachine } from './dist/esm/custom/ssh-picker.js';
+import { browseFleet } from './dist/esm/custom/tui.js';
 const mode = process.argv[1];
-const api = {listMachines: (_cursor, signal) => mode === 'loading'
+let calls = 0;
+const api = {listMachines: (_cursor, signal) => mode.endsWith('loading')
   ? new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+  : mode === 'fleet-empty' ? Promise.resolve({items: null})
+  : mode === 'fleet-refresh' && calls++ ? Promise.resolve({items: [
+    {machine_id: '00000000-0000-4000-8000-000000000002', name: 'updated', phase: 'running'},
+    {machine_id: '00000000-0000-4000-8000-000000000001', name: 'alpha', phase: 'running'},
+  ]})
   : Promise.resolve({items: [
     {machine_id: '00000000-0000-4000-8000-000000000001', name: 'alpha', phase: 'running'},
     {machine_id: '00000000-0000-4000-8000-000000000002', name: 'beta', phase: 'sleeping'},
   ], next_cursor: null})};
-const selected = await pickSSHMachine(api);
+const selected = await (mode.startsWith('fleet') ? browseFleet(api) : pickSSHMachine(api));
 console.log('RESULT:' + JSON.stringify({selected: selected ?? null, raw: process.stdin.isRaw}));
 """
 
@@ -48,8 +55,16 @@ def scenario(name, mode, keys, expected):
             if not chunk:
                 break
             transcript += chunk
-            ready = b'Loading machines' if mode == 'loading' else b'Esc cancel'
-            if not sent and ready in transcript and (mode == 'loading' or b'00000000-0000-4000-8000-000000000002' in transcript):
+            if mode.startswith('fleet'):
+                if not sent and (b'beta' in transcript or b'No machines' in transcript or
+                                 (mode == 'fleet-loading' and b'Loading machines' in transcript)):
+                    os.write(master, keys)
+                    sent = True
+                if mode == 'fleet-refresh' and b'updated' in transcript:
+                    os.write(master, b's')
+                    mode = 'fleet-done'
+            elif not sent and ((mode == 'loading' and b'Loading machines' in transcript) or
+                               b'00000000-0000-4000-8000-000000000002' in transcript):
                 os.write(master, keys)
                 sent = True
         process.wait(timeout=1)
@@ -72,3 +87,9 @@ scenario('arrow keys select machine', 'ready', b'\x1b[B\x1b[A\x1b[B\r', '0000000
 scenario('Escape cancels', 'ready', b'\x1b', None)
 scenario('Ctrl-C cancels', 'ready', b'\x03', None)
 scenario('Escape aborts pending request', 'loading', b'\x1b', None)
+
+fleet = scenario('fleet details and SSH', 'fleet', b'\x1b[B\rs', '00000000-0000-4000-8000-000000000002')
+assert 'Autosleep' in fleet and 'sleeping' in fleet
+scenario('fleet keeps selection across reorder', 'fleet-refresh', b'\x1b[B', '00000000-0000-4000-8000-000000000002')
+scenario('empty fleet', 'fleet-empty', b'q', None)
+scenario('quit during fleet load', 'fleet-loading', b'\x03', None)

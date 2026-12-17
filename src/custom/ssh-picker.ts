@@ -55,13 +55,23 @@ export const renderPicker = (state: PickerState, rows: number, columns: number):
 };
 
 export const loadMachineChoices = async (api: MachineAPI, signal: AbortSignal): Promise<MachineChoice[]> => {
-  const machines: MachineChoice[] = [];
+  const machines = await loadFleet(api, signal);
+  if (machines.length === 0)
+    throw new Error('No machines available for SSH. Create one with dedalus machines create.');
+  return machines.map(({ id, name, status }) => ({ id, name, status }));
+};
+
+export type FleetMachine = MachineChoice & { details: Record<string, unknown> };
+
+export const loadFleet = async (api: MachineAPI, signal: AbortSignal): Promise<FleetMachine[]> => {
+  const machines: FleetMachine[] = [];
   const cursors = new Set<string>();
   let cursor: string | undefined;
   do {
     const page = record(await api.listMachines(cursor, signal), 'machine list');
-    if (!Array.isArray(page.items)) throw new Error('machine list response omitted items');
-    for (const value of page.items) {
+    const items = page.items === null ? [] : page.items;
+    if (!Array.isArray(items)) throw new Error('machine list response omitted items');
+    for (const value of items) {
       const machine = record(value, 'machine');
       if (machine.desired_state === 'destroyed' || machine.phase === 'destroyed') continue;
       if (typeof machine.machine_id !== 'string' || !machine.machine_id) {
@@ -77,6 +87,7 @@ export const loadMachineChoices = async (api: MachineAPI, signal: AbortSignal): 
         id: machine.machine_id,
         name: (machine.name as string | null | undefined) ?? null,
         status: machine.phase,
+        details: machine,
       });
     }
     if (page.next_cursor === null || page.next_cursor === undefined || page.next_cursor === '') break;
@@ -87,8 +98,6 @@ export const loadMachineChoices = async (api: MachineAPI, signal: AbortSignal): 
     cursors.add(cursor);
   } while (!signal.aborted);
   signal.throwIfAborted();
-  if (machines.length === 0)
-    throw new Error('No machines available for SSH. Create one with dedalus machines create.');
   return machines;
 };
 
